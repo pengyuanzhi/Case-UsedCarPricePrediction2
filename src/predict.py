@@ -63,14 +63,17 @@ def predict():
     # 5. 加载模型并预测
     print("\n[5/5] 加载模型并预测...")
 
-    # 加载训练集的统计信息以重建模型
-    train_df, _ = load_data()
-    train_df = basic_preprocessing(train_df, is_train=True)
+    # 从特征工程器获取分类特征基数（与训练时一致）
+    categorical_cardinality = {}
+    for col, encoder in feature_engineer.encoders.items():
+        categorical_cardinality[col] = len(encoder.classes_)
 
-    from model import get_categorical_cardinality
-    categorical_cardinality = get_categorical_cardinality(train_df)
     numerical_dim = test_features["numerical"].shape[1]
     wide_dim = test_features["wide"].shape[1]
+
+    print(f"  - Categorical cardinality: {categorical_cardinality}")
+    print(f"  - Numerical dim: {numerical_dim}")
+    print(f"  - Wide dim: {wide_dim}")
 
     model = WideAndDeepModel(
         categorical_cardinality=categorical_cardinality,
