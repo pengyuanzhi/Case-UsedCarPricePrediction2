@@ -19,7 +19,18 @@ class FeatureEngineer:
         self.categorical_mappings = {}
 
     def extract_time_features(self, df: pd.DataFrame) -> pd.DataFrame:
-        """提取时间特征"""
+        """提取时间特征
+
+        Args:
+            df: 输入数据框，必须包含 regDate 和 creatDate 列
+
+        Returns:
+            包含时间特征的数据框，包括：
+            - car_age_days: 车龄（天数）
+            - car_age_years: 车龄（年数）
+            - reg_month: 注册月份（1-12）
+            - creat_month: 上架月份（1-12）
+        """
         df = df.copy()
 
         # 转换日期格式
@@ -28,14 +39,19 @@ class FeatureEngineer:
 
         # 计算车龄（天）
         df["car_age_days"] = (df["creatDate"] - df["regDate"]).dt.days
+        # Handle negative ages (future regDate)
+        df.loc[df["car_age_days"] < 0, "car_age_days"] = 0
         df["car_age_days"] = df["car_age_days"].fillna(df["car_age_days"].median())
 
         # 车龄（年）
         df["car_age_years"] = df["car_age_days"] / 365.25
 
-        # 注册月份、上架月份
+        # 注册月份、上架月份（保持0-12范围）
         df["reg_month"] = df["regDate"].dt.month.fillna(6)
         df["creat_month"] = df["creatDate"].dt.month.fillna(6)
+        # Clip to valid range
+        df["reg_month"] = df["reg_month"].clip(1, 12)
+        df["creat_month"] = df["creat_month"].clip(1, 12)
 
         return df
 
@@ -122,7 +138,24 @@ class FeatureEngineer:
         df: pd.DataFrame,
         fit: bool = True
     ) -> Dict:
-        """准备模型输入特征"""
+        """准备模型输入特征
+
+        Args:
+            df: 输入数据框
+            fit: 是否拟合编码器和标准化器（训练时为True，预测时为False）
+
+        Returns:
+            包含以下键的特征字典：
+            - categorical: 分类特征字典（用于Deep路径）
+            - numerical: 数值特征数组（用于Deep路径）
+            - wide: 宽特征数组（用于Wide路径）
+
+        Raises:
+            ValueError: 当输入数据框为空时
+        """
+        if df.empty:
+            raise ValueError("Input DataFrame is empty")
+
         # 提取时间特征
         df = self.extract_time_features(df)
 
@@ -148,9 +181,10 @@ class FeatureEngineer:
                 features["categorical"][col] = df[f"{col}_encoded"].values
 
         # Numerical features (for Deep path)
+        # Note: reg_month and creat_month excluded (already in 1-12 range, not scaled)
         numerical_cols = [
             "power_scaled", "kilometer_scaled", "car_age_days_scaled", "car_age_years_scaled",
-            "power_per_age_scaled", "km_per_age_scaled", "reg_month", "creat_month"
+            "power_per_age_scaled", "km_per_age_scaled"
         ] + [f"v_{i}_scaled" for i in range(15)]
 
         for col in numerical_cols:
