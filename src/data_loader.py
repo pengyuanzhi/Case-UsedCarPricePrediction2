@@ -9,7 +9,7 @@ from sklearn.model_selection import train_test_split
 import torch
 from torch.utils.data import Dataset, DataLoader
 
-from config import CONFIG
+from config import CONFIG, TRAIN_DATA_PATH, TEST_DATA_PATH
 from utils import set_seed
 
 
@@ -49,8 +49,8 @@ def load_data() -> Tuple[pd.DataFrame, pd.DataFrame]:
     """加载训练和测试数据"""
     set_seed(CONFIG["random_state"])
 
-    train_df = pd.read_csv(CONFIG["TRAIN_DATA_PATH"])
-    test_df = pd.read_csv(CONFIG["TEST_DATA_PATH"])
+    train_df = pd.read_csv(TRAIN_DATA_PATH)
+    test_df = pd.read_csv(TEST_DATA_PATH)
 
     print(f"Train data shape: {train_df.shape}")
     print(f"Test data shape: {test_df.shape}")
