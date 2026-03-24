@@ -49,8 +49,8 @@ def load_data() -> Tuple[pd.DataFrame, pd.DataFrame]:
     """加载训练和测试数据"""
     set_seed(CONFIG["random_state"])
 
-    train_df = pd.read_csv(TRAIN_DATA_PATH)
-    test_df = pd.read_csv(TEST_DATA_PATH)
+    train_df = pd.read_csv(TRAIN_DATA_PATH, sep=' ')
+    test_df = pd.read_csv(TEST_DATA_PATH, sep=' ')
 
     print(f"Train data shape: {train_df.shape}")
     print(f"Test data shape: {test_df.shape}")
