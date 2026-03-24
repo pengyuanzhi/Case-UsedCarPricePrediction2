@@ -100,11 +100,15 @@ class FeatureEngineer:
             else:
                 # 使用已训练的编码器
                 if col in self.encoders:
-                    # 处理未见过的类别
+                    # 处理未见过的类别 - map to -1, then transform
+                    # Get the encoded value for the -1 category (which represents unknown)
+                    unknown_encoded = self.categorical_mappings[col].get(-1, 0)
+
+                    # Map original values to encoded values, use unknown_encoded for unseen
                     df[f"{col}_encoded"] = df[col].map(
-                        lambda x: x if x in self.categorical_mappings[col] else -1
+                        lambda x: self.categorical_mappings[col].get(x, unknown_encoded)
                     )
-                    df[f"{col}_encoded"] = df[f"{col}_encoded"].fillna(-1).astype(int)
+                    df[f"{col}_encoded"] = df[f"{col}_encoded"].astype(int)
 
         return df
 
