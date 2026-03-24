@@ -38,7 +38,6 @@ class Trainer:
             mode="min",
             factor=0.5,
             patience=5,
-            verbose=True,
         )
 
         # 训练历史
