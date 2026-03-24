@@ -1,0 +1,32 @@
+/home/kerfs/Case-UsedCarPricePrediction/venv/lib/python3.12/site-packages/torch/cuda/__init__.py:180: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 12060). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at /pytorch/c10/cuda/CUDAFunctions.cpp:119.)
+  return torch._C._cuda_getDeviceCount() > 0
+Using device: cpu
+============================================================
+二手车价格预测 - 生成提交文件
+============================================================
+
+[1/5] 加载测试数据...
+Train data shape: (150000, 31)
+Test data shape: (50000, 30)
+
+[2/5] 加载特征工程器...
+Feature engineer loaded from /home/kerfs/Case-UsedCarPricePrediction/outputs/models/feature_engineer.pkl
+
+[3/5] 应用特征工程...
+
+[4/5] 创建测试 DataLoader...
+
+[5/5] 加载模型并预测...
+  - Categorical cardinality: {'brand': 41, 'model': 249, 'regionCode': 7778, 'bodyType': 9, 'fuelType': 8, 'gearbox': 3}
+  - Numerical dim: 21
+  - Wide dim: 5
+✅ Model loaded from epoch 57, MAE: 692.0663
+Predicting:   0%|          | 0/98 [00:00<?, ?it/s]/home/kerfs/Case-UsedCarPricePrediction/venv/lib/python3.12/site-packages/torch/utils/data/dataloader.py:1118: UserWarning: 'pin_memory' argument is set as true but no accelerator is found, then device pinned memory won't be used.
+  super().__init__(loader)
+Predicting:   1%|          | 1/98 [00:00<00:36,  2.67it/s]Predicting:  13%|█▎        | 13/98 [00:00<00:02, 34.84it/s]Predicting:  28%|██▊       | 27/98 [00:00<00:01, 63.47it/s]Predicting:  38%|███▊      | 37/98 [00:00<00:00, 72.66it/s]Predicting:  52%|█████▏    | 51/98 [00:00<00:00, 91.43it/s]Predicting:  66%|██████▋   | 65/98 [00:00<00:00, 104.19it/s]Predicting:  81%|████████  | 79/98 [00:00<00:00, 114.47it/s]Predicting:  96%|█████████▌| 94/98 [00:01<00:00, 123.17it/s]Predicting: 100%|██████████| 98/98 [00:01<00:00, 85.63it/s] 
+
+生成提交文件...
+✅ 提交文件已保存到: /home/kerfs/Case-UsedCarPricePrediction/outputs/submissions/submission.csv
+   预测数量: 50000
+   价格范围: [82.79, 92766.49]
+   平均价格: 5907.92

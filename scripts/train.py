@@ -44,10 +44,10 @@ def main():
     feature_engineer = FeatureEngineer()
 
     print("  - 处理训练集...")
-    train_features = feature_engineer.prepare_features(train_df, fit=True)
+    train_features = feature_engineer.prepare_features(train_df, fit=True, target_col="price")
 
     print("  - 处理验证集...")
-    val_features = feature_engineer.prepare_features(val_df, fit=False)
+    val_features = feature_engineer.prepare_features(val_df, fit=False, target_col="price")
 
     # 获取目标值
     train_targets = train_df["price"].values

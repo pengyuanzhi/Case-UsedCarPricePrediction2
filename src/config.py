@@ -28,20 +28,21 @@ CONFIG = {
 
     # 训练相关
     "batch_size": 512,
-    "learning_rate": 1e-3,
-    "epochs": 100,
-    "early_stopping_patience": 10,
+    "learning_rate": 5e-4,  # 降低学习率以获得更稳定的训练
+    "epochs": 150,  # 增加训练轮数
+    "early_stopping_patience": 15,  # 增加耐心
     "weight_decay": 1e-4,
 
-    # 模型相关
-    "embed_dim_brand": 15,
-    "embed_dim_model": 15,
-    "embed_dim_region": 20,
-    "embed_dim_body": 5,
-    "embed_dim_fuel": 5,
-    "embed_dim_gearbox": 3,
+    # 模型相关 - 增加embedding维度
+    "embed_dim_brand": 30,
+    "embed_dim_model": 30,
+    "embed_dim_region": 30,
+    "embed_dim_body": 8,
+    "embed_dim_fuel": 8,
+    "embed_dim_gearbox": 5,
 
-    "hidden_dims": [256, 128, 64],
+    # 增加网络深度
+    "hidden_dims": [512, 256, 128, 64],  # 更深的网络
     "dropout_rate": 0.3,
     "use_batch_norm": True,
 
