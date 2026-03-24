@@ -68,11 +68,16 @@ def basic_preprocessing(df: pd.DataFrame, is_train: bool = True) -> pd.DataFrame
     df = df.copy()
 
     # 处理缺失值
-    df["notRepairedDamage"].replace("-", 0, inplace=True)
+    df["notRepairedDamage"] = df["notRepairedDamage"].replace("-", 0)
     df["notRepairedDamage"] = df["notRepairedDamage"].astype(float)
 
-    # 处理异常值
-    df = df[df["price"] > 0] if is_train else df
+    # 处理异常值 - 只过滤明显错误的值
+    if is_train and "price" in df.columns:
+        # 确保price是数值类型
+        df["price"] = pd.to_numeric(df["price"], errors="coerce")
+        # 只移除 NaN 和负值
+        df = df[df["price"] > 0]
+        df = df.dropna(subset=["price"])
 
     return df
 
