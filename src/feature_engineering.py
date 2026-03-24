@@ -1,0 +1,199 @@
+"""
+特征工程模块
+"""
+import pandas as pd
+import numpy as np
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+from typing import Dict, Tuple
+import pickle
+
+from config import CONFIG
+
+
+class FeatureEngineer:
+    """特征工程类"""
+
+    def __init__(self):
+        self.scalers = {}
+        self.encoders = {}
+        self.categorical_mappings = {}
+
+    def extract_time_features(self, df: pd.DataFrame) -> pd.DataFrame:
+        """提取时间特征"""
+        df = df.copy()
+
+        # 转换日期格式
+        df["regDate"] = pd.to_datetime(df["regDate"], format="%Y%m%d", errors="coerce")
+        df["creatDate"] = pd.to_datetime(df["creatDate"], format="%Y%m%d", errors="coerce")
+
+        # 计算车龄（天）
+        df["car_age_days"] = (df["creatDate"] - df["regDate"]).dt.days
+        df["car_age_days"] = df["car_age_days"].fillna(df["car_age_days"].median())
+
+        # 车龄（年）
+        df["car_age_years"] = df["car_age_days"] / 365.25
+
+        # 注册月份、上架月份
+        df["reg_month"] = df["regDate"].dt.month.fillna(6)
+        df["creat_month"] = df["creatDate"].dt.month.fillna(6)
+
+        return df
+
+    def create_interaction_features(self, df: pd.DataFrame) -> pd.DataFrame:
+        """创建交互特征"""
+        df = df.copy()
+
+        # power / 车龄
+        df["power_per_age"] = df["power"] / (df["car_age_years"] + 1)
+
+        # kilometer / 车龄
+        df["km_per_age"] = df["kilometer"] / (df["car_age_years"] + 1)
+
+        # power区间
+        df["power_bin"] = pd.cut(df["power"], bins=10, labels=False)
+
+        # kilometer区间
+        df["km_bin"] = pd.cut(df["kilometer"], bins=10, labels=False)
+
+        return df
+
+    def encode_categorical(self, df: pd.DataFrame, fit: bool = True) -> pd.DataFrame:
+        """编码分类特征"""
+        df = df.copy()
+
+        categorical_cols = ["brand", "model", "regionCode", "bodyType", "fuelType", "gearbox"]
+
+        for col in categorical_cols:
+            if col not in df.columns:
+                continue
+
+            df[col] = df[col].fillna(-1).astype(int)
+
+            if fit:
+                if col not in self.encoders:
+                    self.encoders[col] = LabelEncoder()
+                    # 处理未见过的类别
+                    all_values = list(df[col].unique()) + [-1]
+                    self.encoders[col].fit(all_values)
+                    self.categorical_mappings[col] = dict(zip(
+                        self.encoders[col].classes_,
+                        self.encoders[col].transform(self.encoders[col].classes_)
+                    ))
+
+                df[f"{col}_encoded"] = self.encoders[col].transform(df[col])
+            else:
+                # 使用已训练的编码器
+                if col in self.encoders:
+                    # 处理未见过的类别
+                    df[f"{col}_encoded"] = df[col].map(
+                        lambda x: x if x in self.categorical_mappings[col] else -1
+                    )
+                    df[f"{col}_encoded"] = df[f"{col}_encoded"].fillna(-1).astype(int)
+
+        return df
+
+    def scale_numerical(self, df: pd.DataFrame, fit: bool = True) -> pd.DataFrame:
+        """标准化数值特征"""
+        df = df.copy()
+
+        numerical_cols = [
+            "power", "kilometer", "car_age_days", "car_age_years",
+            "power_per_age", "km_per_age", "reg_month", "creat_month"
+        ] + CONFIG["anonymous_features"]
+
+        for col in numerical_cols:
+            if col not in df.columns:
+                continue
+
+            df[col] = df[col].fillna(df[col].median())
+
+            if fit:
+                if col not in self.scalers:
+                    self.scalers[col] = StandardScaler()
+                    df[f"{col}_scaled"] = self.scalers[col].fit_transform(df[[col]]).flatten()
+            else:
+                if col in self.scalers:
+                    df[f"{col}_scaled"] = self.scalers[col].transform(df[[col]]).flatten()
+
+        return df
+
+    def prepare_features(
+        self,
+        df: pd.DataFrame,
+        fit: bool = True
+    ) -> Dict:
+        """准备模型输入特征"""
+        # 提取时间特征
+        df = self.extract_time_features(df)
+
+        # 创建交互特征
+        df = self.create_interaction_features(df)
+
+        # 编码分类特征
+        df = self.encode_categorical(df, fit=fit)
+
+        # 标准化数值特征
+        df = self.scale_numerical(df, fit=fit)
+
+        # 准备特征字典
+        features = {
+            "categorical": {},
+            "numerical": [],
+            "wide": [],
+        }
+
+        # Categorical features (for Deep path)
+        for col in ["brand", "model", "regionCode", "bodyType", "fuelType", "gearbox"]:
+            if f"{col}_encoded" in df.columns:
+                features["categorical"][col] = df[f"{col}_encoded"].values
+
+        # Numerical features (for Deep path)
+        numerical_cols = [
+            "power_scaled", "kilometer_scaled", "car_age_days_scaled", "car_age_years_scaled",
+            "power_per_age_scaled", "km_per_age_scaled", "reg_month", "creat_month"
+        ] + [f"v_{i}_scaled" for i in range(15)]
+
+        for col in numerical_cols:
+            if col in df.columns:
+                features["numerical"].append(df[col].values)
+
+        if features["numerical"]:
+            features["numerical"] = np.column_stack(features["numerical"])
+
+        # Wide features (linear combinations)
+        wide_features = []
+
+        # 基础分类特征
+        for col in ["bodyType", "fuelType", "gearbox"]:
+            if f"{col}_encoded" in df.columns:
+                wide_features.append(df[f"{col}_encoded"].values)
+
+        # 离散化特征
+        if "power_bin" in df.columns:
+            wide_features.append(df["power_bin"].values)
+        if "km_bin" in df.columns:
+            wide_features.append(df["km_bin"].values)
+
+        if wide_features:
+            features["wide"] = np.column_stack(wide_features)
+
+        return features
+
+    def save(self, filepath):
+        """保存特征工程器"""
+        with open(filepath, "wb") as f:
+            pickle.dump({
+                "scalers": self.scalers,
+                "encoders": self.encoders,
+                "categorical_mappings": self.categorical_mappings,
+            }, f)
+        print(f"Feature engineer saved to {filepath}")
+
+    def load(self, filepath):
+        """加载特征工程器"""
+        with open(filepath, "rb") as f:
+            data = pickle.load(f)
+            self.scalers = data["scalers"]
+            self.encoders = data["encoders"]
+            self.categorical_mappings = data["categorical_mappings"]
+        print(f"Feature engineer loaded from {filepath}")
