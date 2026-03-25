@@ -35,3 +35,8 @@ Thumbs.db
 # Data
 data/*.csv
 !data/.gitkeep
+# Large output files
+outputs/logs/*.log
+!outputs/logs/.gitkeep
+outputs/models/*.pkl
+!outputs/models/.gitkeep
